@@ -1,0 +1,21 @@
+title: Canary (Decoy) File Modified Or Renamed
+id: eb921dd9-affb-5111-bc1c-f8687355f3a6
+status: experimental
+description: Detects any write, rename or delete of decoy files planted for detection. No legitimate user or program should touch them, so a single hit is a strong signal.
+references:
+    - https://attack.mitre.org/techniques/T1486/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: '\~canary_'
+    condition: selection
+falsepositives:
+    - Backup or indexing software. Exclude its image path after checking
+level: critical

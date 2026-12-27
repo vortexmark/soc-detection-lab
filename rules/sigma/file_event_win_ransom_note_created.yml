@@ -1,0 +1,33 @@
+title: Possible Ransom Note File Created
+id: c107e557-dd1b-5eed-91de-4c5843831e79
+status: experimental
+description: Detects creation of files whose names match common ransom-note patterns. Most useful when the same note appears in many folders within minutes (see the correlation in the Python detector).
+references:
+    - https://attack.mitre.org/techniques/T1486/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_name:
+        TargetFilename|contains:
+            - 'README_TO_DECRYPT'
+            - 'HOW_TO_DECRYPT'
+            - 'HOW_TO_RECOVER'
+            - 'RESTORE_FILES'
+            - 'DECRYPT_INSTRUCTIONS'
+            - 'YOUR_FILES_ARE_ENCRYPTED'
+            - '_readme.txt'
+    selection_ext:
+        TargetFilename|endswith:
+            - '.txt'
+            - '.html'
+            - '.hta'
+    condition: all of selection_*
+falsepositives:
+    - Legitimate files with these names (very rare)
+level: medium

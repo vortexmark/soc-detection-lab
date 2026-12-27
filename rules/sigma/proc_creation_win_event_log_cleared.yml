@@ -1,0 +1,28 @@
+title: Windows Event Logs Cleared From Command Line
+id: 447dbc5c-0592-521e-b132-ea093afa9f2c
+status: experimental
+description: Detects wevtutil or PowerShell clearing event logs, often done to hide an intrusion before or after encryption.
+references:
+    - https://attack.mitre.org/techniques/T1070/001/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.defense_evasion
+    - attack.t1070.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_wevtutil:
+        Image|endswith: '\wevtutil.exe'
+        CommandLine|contains:
+            - ' cl '
+            - ' clear-log '
+    selection_ps:
+        CommandLine|contains:
+            - 'Clear-EventLog'
+            - 'Remove-EventLog'
+    condition: 1 of selection_*
+falsepositives:
+    - Lab resets
+level: high

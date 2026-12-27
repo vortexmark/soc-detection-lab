@@ -1,0 +1,2 @@
+pytest>=8
+pysigma>=0.11

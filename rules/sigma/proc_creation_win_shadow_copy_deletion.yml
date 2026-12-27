@@ -1,0 +1,36 @@
+title: Volume Shadow Copy Deletion
+id: 072bd4c1-f897-55d4-9021-23475e4b6843
+status: experimental
+description: Detects deletion of Volume Shadow Copies, a step most ransomware takes so files cannot be restored from Windows backups.
+references:
+    - https://attack.mitre.org/techniques/T1490/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_vssadmin:
+        Image|endswith: '\vssadmin.exe'
+        CommandLine|contains|all:
+            - 'delete'
+            - 'shadows'
+    selection_wmic:
+        Image|endswith: '\wmic.exe'
+        CommandLine|contains|all:
+            - 'shadowcopy'
+            - 'delete'
+    selection_powershell:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains|all:
+            - 'Win32_ShadowCopy'
+            - 'Delete'
+    condition: 1 of selection_*
+falsepositives:
+    - Administrators cleaning up storage by hand (rare; confirm with the system owner)
+level: high

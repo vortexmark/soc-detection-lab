@@ -1,0 +1,34 @@
+title: Backup Or Shadow Copy Service Stopped
+id: 1d9e051b-6982-5ac1-9e4b-bce088ba0dca
+status: experimental
+description: Detects net, sc or PowerShell stopping services that protect data (Volume Shadow Copy, Windows Backup, common backup agents).
+references:
+    - https://attack.mitre.org/techniques/T1489/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.impact
+    - attack.t1489
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_tool:
+        - Image|endswith:
+            - '\net.exe'
+            - '\net1.exe'
+            - '\sc.exe'
+          CommandLine|contains: 'stop'
+        - CommandLine|contains: 'Stop-Service'
+    selection_service:
+        CommandLine|contains:
+            - 'VSS'
+            - 'wbengine'
+            - 'SQLWriter'
+            - 'Veeam'
+            - 'BackupExec'
+            - 'swprv'
+    condition: all of selection_*
+falsepositives:
+    - Software updates that restart these services
+level: medium

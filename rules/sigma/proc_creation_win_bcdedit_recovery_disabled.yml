@@ -1,0 +1,25 @@
+title: Windows Recovery Disabled With Bcdedit
+id: 0e76e0d0-0101-5805-9fd5-08510882d7fd
+status: experimental
+description: Detects bcdedit being used to turn off Windows recovery or ignore boot failures, which ransomware does to block repair.
+references:
+    - https://attack.mitre.org/techniques/T1490/
+author: Mark Njuguna Wambugu
+date: 2026-12-09
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\bcdedit.exe'
+    selection_cmd:
+        CommandLine|contains:
+            - 'recoveryenabled no'
+            - 'bootstatuspolicy ignoreallfailures'
+    condition: all of selection_*
+falsepositives:
+    - Imaging or kiosk build scripts
+level: high

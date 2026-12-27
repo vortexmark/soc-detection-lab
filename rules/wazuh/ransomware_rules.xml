@@ -1,0 +1,92 @@
+<!--
+  Wazuh custom rules: ransomware behaviour on Windows hosts running Sysmon.
+  Install: copy into /var/ossec/etc/rules/ on the Wazuh manager (Docker: the wazuh.manager container),
+  then restart the manager. The agent must forward the Sysmon channel (see lab/README.md, step 3).
+  IDs 100100-100199 are in Wazuh's custom range. They mirror the Sigma rules in ../sigma/.
+-->
+<group name="ransomware,sysmon,">
+
+  <!-- T1490: inhibit system recovery -->
+  <rule id="100100" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\vssadmin\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)delete.*shadows</field>
+    <description>Shadow copies deleted with vssadmin: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1490</id></mitre>
+  </rule>
+
+  <rule id="100101" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)shadowcopy.*delete|win32_shadowcopy.*delete</field>
+    <description>Shadow copies deleted with WMIC or PowerShell: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1490</id></mitre>
+  </rule>
+
+  <rule id="100102" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\bcdedit\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures</field>
+    <description>Windows recovery disabled with bcdedit</description>
+    <mitre><id>T1490</id></mitre>
+  </rule>
+
+  <rule id="100103" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\wbadmin\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)delete\s+(catalog|systemstatebackup|backup)</field>
+    <description>Windows backups deleted with wbadmin</description>
+    <mitre><id>T1490</id></mitre>
+  </rule>
+
+  <!-- T1489: service stop -->
+  <rule id="100110" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(net1?|sc)(\.exe)?\s+stop\s+.*(vss|wbengine|sqlwriter|veeam|backupexec|swprv)|stop-service.*(vss|wbengine|veeam)</field>
+    <description>Backup or shadow-copy service stopped: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1489</id></mitre>
+  </rule>
+
+  <!-- T1070.001: log clearing -->
+  <rule id="100120" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)wevtutil(\.exe)?\s+(cl|clear-log)\s|clear-eventlog</field>
+    <description>Event log cleared from the command line</description>
+    <mitre><id>T1070.001</id></mitre>
+  </rule>
+
+  <!-- T1486: ransom notes and canary files (Sysmon event 11, file create) -->
+  <rule id="100130" level="10">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(readme_to_decrypt|how_to_decrypt|how_to_recover|restore_files|decrypt_instructions|your_files_are_encrypted|_readme)[^\\]*\.(txt|html|hta)$</field>
+    <description>Possible ransom note created: $(win.eventdata.targetFilename)</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+  <rule id="100131" level="15" frequency="3" timeframe="120">
+    <if_matched_sid>100130</if_matched_sid>
+    <same_field>win.eventdata.processId</same_field>
+    <description>Ransom notes dropped in several folders by one process: ransomware likely</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+  <rule id="100132" level="15">
+    <if_group>sysmon_event_11</if_group>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\~canary_</field>
+    <description>Canary decoy file written by $(win.eventdata.image): ransomware likely</description>
+    <mitre><id>T1486</id></mitre>
+  </rule>
+
+</group>
+
+<!-- Kept in its own group so the correlation rule does not count its own alerts. -->
+<group name="ransomware_correlation,sysmon,">
+
+  <!-- Correlation: several ransomware behaviours on one host in a short time -->
+  <rule id="100150" level="15" frequency="2" timeframe="60">
+    <if_matched_group>ransomware</if_matched_group>
+    <same_field>agent.id</same_field>
+    <description>Multiple ransomware behaviours on one host within 60 seconds</description>
+    <mitre><id>T1486</id><id>T1490</id></mitre>
+  </rule>
+
+</group>

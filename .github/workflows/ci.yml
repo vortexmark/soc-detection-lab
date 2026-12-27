@@ -1,0 +1,24 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Unit and end-to-end tests
+        run: python -m pytest -q
+      - name: Replay the attack simulation (must raise an incident)
+        if: runner.os == 'Linux'
+        run: |
+          set +e
+          python -m detector replay samples/ransomware_simulation.jsonl
+          test $? -eq 2
